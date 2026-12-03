@@ -130,6 +130,15 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .play-mark { transition: none; }
 }
+  .series-entry {
+    position:absolute; top:max(12px,env(safe-area-inset-top)); left:max(14px,env(safe-area-inset-left));
+    display:grid; place-items:center; width:46px; height:46px; border-radius:50%;
+    color:#b9c9b9; opacity:.72; -webkit-tap-highlight-color:transparent;
+  }
+  .series-entry svg { width:21px; height:21px; }
+  .series-entry:hover,.series-entry:focus-visible { opacity:1; background:#c7e9be0e; }
+  .series-entry:focus-visible { outline:1px solid currentColor; outline-offset:-4px; }
+  .experience:has(.play[data-playing="true"]) .series-entry:not(:hover):not(:focus-visible) { opacity:.4; }
 </style>
 </head>
 <body>
@@ -143,6 +152,9 @@ body {
   <button class="play" id="play" type="button" aria-label="播放" data-playing="false">
     <span class="play-mark" aria-hidden="true"></span>
   </button>
+  <a class="series-entry" href="./series/index.html" aria-label="选择其他作品" title="选择其他作品">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><circle cx="17.25" cy="6.75" r="3.35"/><circle cx="6.75" cy="17.25" r="3.35"/><path d="m17.25 13.25 4 4-4 4-4-4z"/></svg>
+  </a>
   <span id="notice" class="visually-hidden" role="status"></span>
   <audio id="native-audio" preload="none" hidden></audio>
 </main>
@@ -408,10 +420,12 @@ function togglePlayback() {
 }
 playButton.addEventListener("click",togglePlayback);
 document.addEventListener("keydown",event => {
-  if (event.code !== "Space" || event.repeat || event.target === playButton) return;
+  if (event.code !== "Space" || event.repeat || event.target.closest("button,a")) return;
   event.preventDefault();
   togglePlayback();
 });
+
+window.addEventListener("pagehide",() => { if (playing || starting) halt(); });
 
 function fit(canvas) {
   const width = canvas.clientWidth;

@@ -1,0 +1,110 @@
+#catalog {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at 38% -22%,#213c3c 0%,#132729 38%,#0d1a1d 69%,#0a1519 100%);
+  color: #e8eee1;
+  -webkit-tap-highlight-color: transparent;
+  scrollbar-color: #3a5452 #101e21;
+}
+#catalog[hidden] { display: none; }
+.folio {
+  width: min(91%, 1600px);
+  margin: 0 auto;
+  padding: max(2.5rem, env(safe-area-inset-top)) 0 max(3.75rem, env(safe-area-inset-bottom));
+}
+.folio-head {
+  display:flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.2rem;
+  padding: 0 .1rem clamp(1.7rem, 3.2vw, 3rem);
+}
+.folio-name {
+  margin: 0;
+  color: #e1e9d8;
+  font: normal clamp(2.1rem, 4vw, 4.65rem)/1.12 "Songti SC","Noto Serif CJK SC","STSong",serif;
+  letter-spacing: .06em;
+}
+.folio-author {
+  flex: none;
+  color: #b7c8b7;
+  font: italic clamp(.88rem,1.1vw,1.12rem)/1.3 "STIX Two Text","Baskerville",Georgia,serif;
+  letter-spacing: .045em;
+}
+.folio-list {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 0 clamp(1rem,2.6vw,2.8rem);
+}
+.folio-work {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  border-top: 1px solid #90ab991f;
+  padding: clamp(.55rem,1.25vw,1.15rem) .1rem clamp(1.1rem,2.2vw,1.85rem);
+  outline-offset: -.1rem;
+  color: inherit;
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: border-color .2s, color .2s;
+}
+.folio-work:focus-visible { outline: 1px solid #b1dbbd; }
+.folio-glyph {
+  display: block;
+  width: 100%;
+  height: clamp(5.4rem,8vw,8.5rem);
+  object-fit: contain;
+  opacity: .9;
+  transition: opacity .25s ease, transform .35s ease;
+}
+.folio-caption {
+  display: flex;
+  flex-direction: column;
+  gap: .38rem;
+  align-items: center;
+  text-align: center;
+  padding: .62rem .2rem 0;
+}
+.folio-work-name {
+  font: normal clamp(1.13rem,1.55vw,1.65rem)/1.14 "STIX Two Text","Baskerville","Palatino Linotype",Georgia,serif;
+  text-wrap: balance;
+  color: #e0e6d9;
+}
+.folio-operation {
+  font: 400 .86rem/1.35 "PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
+  letter-spacing: .08em;
+  color: #9fb6aa;
+  text-wrap: balance;
+}
+@media (hover:hover) {
+  .folio-work:hover { border-top-color: #aeccaf80; }
+  .folio-work:hover .folio-glyph { transform: translateY(-2px) scale(1.045); opacity: 1; }
+  .folio-work:hover .folio-work-name { color: #f7f6dc; }
+}
+@media (min-width: 1560px) {
+  .folio-list { grid-template-columns: repeat(6,minmax(0,1fr)); }
+}
+@media (min-width: 690px) and (max-width: 950px) {
+  .folio-list { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 689px) {
+  .folio { width: 90%; padding-top: max(2rem,calc(env(safe-area-inset-top) + .75rem)); }
+  .folio-list { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 1rem; }
+  .folio-head { align-items: flex-start; flex-direction: column; gap: .4rem; padding-bottom: 1.55rem; }
+  .folio-work { padding: .4rem 0 1.05rem; }
+  .folio-glyph { height: min(26vw,6.45rem); }
+  .folio-caption { gap:.28rem; padding-top:.35rem; }
+  .folio-work-name { font-size:clamp(1.03rem,4.2vw,1.32rem); }
+  .folio-operation { font-size:.8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .folio-glyph, .folio-work { transition: none; }
+  .folio-work:hover .folio-glyph { transform: none; }
+}
