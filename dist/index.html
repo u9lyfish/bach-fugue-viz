@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>赋格的艺术 · Contrapunctus I 主题环</title>
+<style>
+:root {
+  color-scheme: dark;
+  background: #0b1417;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+}
+
+.experience {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 43%, #1d363a 0, #122427 38%, #0b1417 76%);
+}
+
+#orbit, #orbit-ink {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#orbit-ink {
+  filter: blur(.9px) drop-shadow(0 0 4px #bde8d844);
+}
+
+.play {
+  position: absolute;
+  top: var(--play-y, 50%);
+  left: 50%;
+  width: var(--play-size, 70vmin);
+  height: var(--play-size, 70vmin);
+  min-width: 48px;
+  min-height: 48px;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #e5edc8;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.play-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  opacity: .72;
+  transition: opacity .35s ease, transform .35s ease;
+  pointer-events: none;
+}
+
+.play-mark::before {
+  content: "";
+  width: 15px;
+  height: 16px;
+  margin-left: 2px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  filter: drop-shadow(0 0 7px #bddaa888);
+}
+
+.play:hover .play-mark,
+.play:focus-visible .play-mark {
+  opacity: 1;
+}
+
+.play:focus-visible {
+  outline: none;
+}
+
+.play:focus-visible .play-mark {
+  outline: 1px solid #d4e6b3;
+  outline-offset: 4px;
+}
+
+.play[aria-busy="true"] .play-mark {
+  opacity: .35;
+}
+
+.play[data-playing="true"]:not(:focus-visible) .play-mark {
+  opacity: 0;
+  transform: scale(.85);
+}
+
+.play[data-playing="true"]:focus-visible .play-mark::before {
+  width: 11px;
+  height: 14px;
+  margin: 0;
+  clip-path: none;
+  background: linear-gradient(90deg, currentColor 0 33%, transparent 33% 67%, currentColor 67% 100%);
+}
+
+.play[data-audio-error="true"] {
+  color: #f7bd9e;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-mark { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<main class="experience">
+  <!-- BWV 1080, Breitkopf & Härtel (1885), transcribed by Pierre-Luc Gauthier.
+       Public-domain score: https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=693
+       Theme variants reference Joseph Kerman: https://doi.org/10.1515/9780520962590-008 -->
+  <canvas id="orbit" role="img" aria-label="巴赫《赋格的艺术》第一首。四个声部从同一点进入，主题环和模仿环沿同一个圆同步淡入淡出。"></canvas>
+  <canvas id="orbit-ink" aria-hidden="true"></canvas>
+  <button class="play" id="play" type="button" aria-label="播放" data-playing="false">
+    <span class="play-mark" aria-hidden="true"></span>
+  </button>
+  <span id="notice" class="visually-hidden" role="status"></span>
+  <audio id="native-audio" preload="none" hidden></audio>
+</main>
+
+<script>
+"use strict";
+const VOICE_NOTES = [[[64,8,69],[72,8,74],[80,8,72],[88,8,69],[96,8,68],[104,4,69],[108,4,71],[112,10,72],[122,2,74],[124,2,72],[126,2,70],[128,2,69],[130,2,62],[132,8,74],[140,4,73],[144,2,74],[146,2,69],[148,6,72],[154,2,69],[156,6,70],[162,2,64],[164,14,69],[178,4,72],[182,2,71],[184,10,72],[194,2,62],[196,6,72],[202,2,69],[204,8,71],[212,2,69],[214,2,68],[216,8,69],[224,8,71],[232,4,72],[236,4,74],[240,2,67],[242,2,70],[244,6,69],[250,2,70],[252,2,69],[254,4,67],[258,2,64],[260,2,65],[262,2,62],[264,10,70],[274,2,67],[276,4,69],[280,10,74],[290,2,71],[292,4,72],[296,10,77],[306,2,74],[308,4,76],[312,4,69],[316,6,74],[322,2,71],[324,4,72],[328,4,65],[332,4,70],[336,8,69],[344,4,62],[348,6,67],[354,2,64],[356,2,65],[358,2,74],[360,10,64],[370,2,62],[372,8,69],[380,4,67],[384,8,69],[448,8,69],[456,8,76],[464,8,72],[472,8,69],[480,8,68],[488,4,69],[492,4,71],[496,10,72],[506,2,74],[508,2,72],[510,2,70],[512,4,69],[524,6,69],[530,2,72],[532,2,70],[534,2,69],[536,2,70],[538,2,69],[540,2,67],[542,2,66],[544,6,67],[550,2,70],[552,6,64],[558,2,66],[560,6,67],[566,2,64],[568,6,61],[574,2,69],[576,6,62],[582,2,65],[584,6,64],[590,2,72],[592,6,65],[598,2,69],[600,6,67],[606,2,76],[608,6,69],[614,2,72],[616,6,71],[622,2,79],[624,8,73],[632,4,74],[636,6,76],[642,2,73],[644,10,74],[654,2,76],[656,2,77],[658,2,76],[660,6,79],[666,2,77],[668,2,76],[670,2,74],[672,2,73],[674,2,69],[676,6,74],[682,2,71],[684,8,72],[692,4,70],[696,4,69],[768,8,76],[776,8,81],[784,8,77],[792,8,74],[800,8,73],[808,4,74],[812,4,76],[816,10,77],[826,2,79],[828,2,77],[830,2,76],[832,6,74],[838,2,76],[840,4,73],[844,2,74],[846,2,77],[848,10,70],[858,2,70],[860,2,69],[862,2,67],[864,8,65],[872,8,70],[880,12,69],[892,6,76],[898,2,73],[900,2,74],[902,2,76],[904,2,77],[906,2,74],[908,6,79],[914,2,76],[916,2,81],[918,2,79],[920,2,77],[922,2,76],[924,2,74],[926,2,73],[928,2,74],[930,2,72],[932,2,70],[934,2,69],[936,10,67],[946,2,64],[948,2,65],[950,2,62],[952,10,69],[962,2,66],[964,2,67],[966,2,70],[968,10,72],[978,2,69],[980,2,70],[982,2,74],[984,4,75],[988,4,74],[992,4,73],[996,6,81],[1002,2,74],[1004,6,79],[1010,2,73],[1012,6,77],[1018,2,74],[1020,6,76],[1026,2,73],[1028,6,74],[1034,2,71],[1036,8,72],[1044,4,70],[1048,6,69],[1054,2,69],[1056,2,74],[1058,2,77],[1060,2,76],[1062,2,79],[1064,2,77],[1066,2,76],[1068,6,74],[1074,4,77],[1078,2,76],[1080,2,77],[1082,2,74],[1084,6,76],[1090,2,74],[1092,2,72],[1094,2,71],[1096,6,72],[1102,2,81],[1104,2,79],[1106,2,78],[1108,2,79],[1110,2,82],[1112,4,73],[1128,4,74],[1144,18,74],[1162,2,71],[1164,4,73],[1168,6,74],[1174,2,72],[1176,6,70],[1182,2,69],[1184,8,62],[1194,2,67],[1196,2,69],[1198,4,72],[1202,2,70],[1204,2,72],[1206,4,75],[1210,2,74],[1212,2,78],[1214,4,81],[1218,1,79],[1219,1,81],[1220,2,82],[1222,2,73],[1224,24,74]],[[0,8,62],[8,8,69],[16,8,65],[24,8,62],[32,8,61],[40,4,62],[44,4,64],[48,10,65],[58,2,67],[60,2,65],[62,2,64],[64,4,62],[68,4,64],[72,4,65],[76,4,67],[80,4,69],[84,2,57],[86,2,59],[88,2,60],[90,2,57],[92,6,65],[98,2,59],[100,6,64],[106,2,65],[108,2,64],[110,2,62],[112,4,64],[116,4,66],[120,12,67],[132,4,65],[136,8,64],[144,6,62],[150,2,64],[152,6,65],[158,2,62],[160,6,67],[166,2,67],[168,2,65],[170,2,64],[172,2,62],[174,2,61],[176,4,62],[180,8,67],[188,4,60],[192,6,65],[198,2,64],[200,6,65],[206,2,56],[208,12,64],[220,2,62],[222,2,60],[224,2,62],[226,2,65],[228,2,64],[230,2,62],[232,4,60],[352,8,62],[360,8,69],[368,8,65],[376,8,62],[384,8,61],[392,4,62],[396,4,64],[400,10,65],[410,2,67],[412,2,65],[414,2,64],[416,4,62],[420,6,67],[426,2,64],[428,4,65],[432,4,64],[436,6,69],[442,2,66],[444,4,67],[448,6,66],[454,2,74],[456,8,68],[464,4,69],[470,2,57],[472,4,60],[476,4,57],[480,4,62],[484,4,65],[488,4,64],[492,4,62],[496,4,60],[500,8,69],[508,4,62],[512,4,64],[516,6,69],[522,2,67],[524,2,65],[526,2,64],[528,18,62],[546,2,62],[548,6,67],[554,2,67],[556,6,60],[562,2,57],[564,4,58],[568,10,57],[578,2,53],[580,4,55],[584,10,60],[594,2,57],[596,4,59],[600,10,64],[610,2,61],[612,4,62],[616,10,67],[626,2,69],[628,4,70],[632,18,69],[650,2,65],[652,4,67],[656,6,69],[662,2,70],[664,4,69],[668,8,67],[676,2,65],[678,2,62],[680,6,69],[686,2,67],[688,2,66],[690,2,62],[692,6,67],[698,2,64],[700,6,65],[706,2,62],[708,6,67],[714,2,64],[716,6,69],[722,2,65],[724,6,70],[730,2,67],[732,6,69],[738,2,65],[740,8,67],[748,2,65],[750,2,62],[752,8,69],[760,10,74],[770,2,73],[772,2,71],[774,2,73],[776,2,74],[778,2,69],[780,6,76],[786,2,69],[788,4,74],[794,2,65],[796,6,70],[802,2,64],[804,6,69],[810,2,67],[812,2,65],[814,2,64],[816,2,62],[818,2,69],[820,2,74],[822,2,71],[824,2,67],[826,2,64],[828,8,72],[836,4,70],[840,8,69],[848,6,67],[854,2,65],[856,12,64],[868,2,62],[870,2,61],[872,4,62],[876,10,67],[886,2,65],[888,6,64],[894,2,64],[896,12,69],[908,2,67],[910,2,70],[912,10,69],[922,2,67],[924,2,65],[926,2,64],[928,12,62],[940,4,64],[944,4,57],[956,4,63],[960,8,62],[972,4,66],[976,2,67],[978,2,66],[980,4,67],[988,6,70],[994,2,69],[996,2,77],[998,2,74],[1000,4,71],[1004,2,76],[1006,2,73],[1008,4,69],[1012,2,74],[1014,2,69],[1016,6,70],[1022,2,67],[1024,6,69],[1030,2,65],[1032,6,64],[1038,2,67],[1040,2,66],[1042,2,62],[1044,6,67],[1050,2,64],[1052,6,65],[1058,2,74],[1060,10,72],[1070,2,72],[1072,2,70],[1074,2,69],[1076,4,68],[1080,6,69],[1086,2,64],[1088,4,69],[1092,10,67],[1102,2,72],[1104,4,69],[1108,8,67],[1128,4,69],[1144,8,71],[1152,14,69],[1166,2,67],[1168,2,66],[1170,2,67],[1172,6,69],[1178,2,67],[1180,6,72],[1186,2,66],[1188,2,67],[1190,2,70],[1192,8,63],[1200,4,62],[1204,4,57],[1208,4,58],[1212,4,60],[1216,4,62],[1220,6,55],[1226,2,70],[1228,2,69],[1230,4,67],[1234,2,66],[1236,2,64],[1238,2,67],[1240,8,66]],[[192,8,57],[200,8,62],[208,8,60],[216,8,57],[224,8,56],[232,4,57],[236,4,59],[240,10,60],[250,2,62],[252,2,60],[254,2,58],[256,10,57],[266,2,53],[268,4,55],[272,10,60],[282,2,57],[284,4,59],[288,10,64],[298,2,61],[300,4,62],[304,10,67],[314,2,64],[316,4,65],[320,6,64],[326,2,69],[328,6,62],[334,2,64],[336,4,61],[340,2,62],[342,2,57],[344,6,59],[350,2,61],[352,4,62],[356,20,57],[376,8,58],[386,2,52],[388,6,57],[394,2,58],[396,2,57],[398,2,55],[400,4,57],[404,4,59],[408,10,60],[418,2,57],[420,4,58],[424,4,57],[428,6,62],[434,2,59],[436,4,60],[440,4,59],[444,6,64],[450,2,57],[452,6,62],[458,2,62],[460,2,60],[462,2,59],[464,2,60],[466,2,62],[468,6,64],[474,2,64],[476,2,62],[478,2,60],[480,8,59],[488,4,60],[492,4,56],[496,2,57],[498,2,55],[500,2,54],[502,2,52],[504,4,54],[508,6,55],[514,2,55],[516,2,53],[518,2,52],[520,2,53],[522,2,52],[524,2,50],[526,2,49],[528,4,50],[624,8,52],[632,8,57],[640,8,53],[648,8,50],[656,8,49],[664,4,50],[668,4,52],[672,10,53],[682,2,55],[684,2,53],[686,2,52],[688,12,50],[700,2,57],[702,2,53],[704,6,58],[710,2,55],[712,6,60],[718,2,57],[720,4,62],[724,4,55],[728,4,60],[732,4,53],[736,4,58],[740,4,52],[744,8,57],[752,4,52],[756,6,57],[762,2,56],[764,2,54],[766,2,56],[768,6,57],[774,2,55],[776,2,53],[778,2,52],[780,2,50],[782,2,49],[784,4,50],[788,2,53],[790,2,50],[792,4,58],[796,2,55],[798,2,52],[800,6,57],[806,2,65],[808,4,59],[812,4,61],[816,4,62],[820,2,59],[822,2,55],[824,4,60],[828,2,57],[830,2,53],[832,2,58],[834,2,62],[836,6,67],[842,2,64],[844,6,65],[850,2,65],[852,2,64],[854,2,62],[856,8,61],[864,2,62],[866,2,60],[868,2,58],[870,2,57],[872,2,55],[874,2,57],[876,2,58],[878,2,60],[880,2,62],[882,2,57],[884,6,62],[890,2,59],[892,6,61],[898,2,64],[900,2,57],[902,2,61],[904,4,62],[908,2,58],[910,2,55],[912,8,52],[920,4,53],[924,4,55],[928,8,57],[936,4,59],[940,4,61],[944,4,62],[956,4,54],[960,2,55],[962,2,57],[964,4,58],[972,4,60],[976,8,62],[986,4,55],[990,2,53],[992,4,52],[1012,2,53],[1014,2,50],[1016,6,55],[1022,2,49],[1024,6,53],[1030,2,50],[1032,8,57],[1040,4,50],[1044,8,62],[1052,2,57],[1054,2,53],[1056,10,58],[1066,2,56],[1068,4,57],[1072,10,62],[1082,2,59],[1084,4,60],[1088,10,65],[1098,2,62],[1100,4,63],[1104,8,62],[1112,4,64],[1128,4,65],[1144,12,65],[1156,2,64],[1158,2,62],[1160,4,64],[1168,8,57],[1176,8,62],[1184,8,58],[1192,8,55],[1200,8,54],[1208,4,55],[1212,4,57],[1216,10,58],[1226,2,62],[1228,2,60],[1230,2,58],[1232,16,57]],[[128,8,50],[136,8,57],[144,8,53],[152,8,50],[160,8,49],[168,4,50],[172,4,52],[176,10,53],[186,2,55],[188,2,53],[190,2,52],[192,8,50],[212,2,45],[214,2,47],[216,2,48],[218,2,45],[220,6,53],[226,2,47],[228,6,52],[234,2,53],[236,2,52],[238,2,50],[240,2,52],[242,2,55],[244,2,54],[246,2,57],[248,8,55],[256,12,50],[268,2,52],[270,2,50],[272,4,52],[276,2,53],[278,2,52],[280,4,54],[284,2,55],[286,2,54],[288,4,56],[292,2,57],[294,2,56],[296,4,57],[300,2,58],[302,2,57],[304,4,59],[308,2,60],[310,2,59],[312,4,61],[316,2,62],[318,2,56],[320,10,57],[330,2,53],[332,6,55],[338,2,52],[340,6,53],[346,2,50],[348,4,52],[352,10,50],[362,2,47],[364,4,49],[368,6,50],[374,2,48],[376,8,46],[384,6,45],[390,2,43],[392,2,41],[394,2,43],[396,2,41],[398,2,40],[400,2,38],[402,2,41],[404,2,40],[406,2,38],[408,6,45],[414,2,41],[416,6,46],[422,2,43],[424,6,50],[430,2,53],[432,6,57],[438,2,45],[440,4,40],[456,8,52],[464,8,57],[472,10,53],[482,2,53],[484,2,52],[486,2,50],[488,2,48],[490,2,50],[492,2,48],[494,2,47],[496,8,45],[504,8,50],[512,8,49],[520,8,45],[528,8,42],[536,4,43],[540,4,45],[544,10,46],[554,2,48],[556,2,46],[558,2,45],[560,10,43],[570,2,40],[572,4,41],[576,10,46],[586,2,43],[588,4,45],[592,10,50],[602,2,47],[604,4,48],[608,10,53],[618,2,50],[620,4,52],[624,6,45],[630,2,55],[632,2,53],[634,2,52],[636,2,50],[638,2,49],[640,6,50],[646,2,41],[648,8,46],[656,22,45],[678,2,46],[680,2,45],[682,2,43],[684,4,45],[688,6,46],[694,2,43],[696,12,50],[708,8,52],[716,10,53],[726,2,50],[728,6,52],[734,2,49],[736,6,50],[742,2,47],[744,2,49],[746,2,45],[748,6,50],[754,2,48],[756,2,47],[758,2,45],[760,8,47],[768,4,45],[880,8,50],[888,8,57],[896,8,53],[904,8,50],[912,8,49],[920,4,50],[924,4,52],[928,10,53],[938,2,55],[940,2,53],[942,2,52],[944,10,50],[954,2,51],[956,2,50],[958,2,48],[960,10,46],[970,2,48],[972,2,46],[974,2,45],[976,12,43],[988,4,43],[992,44,45],[1036,4,45],[1040,6,46],[1046,2,43],[1048,10,50],[1058,2,46],[1060,4,48],[1064,10,53],[1074,2,50],[1076,4,52],[1080,10,57],[1090,2,53],[1092,4,55],[1096,10,60],[1106,2,57],[1108,8,58],[1128,4,57],[1144,8,56],[1152,12,57],[1164,4,45],[1168,80,50]]];
+
+const VOICES = [
+  {color:"#f6a6aa", pan:-0.45, tone:0.24},
+  {color:"#8eebcc", pan:0.16, tone:0.16},
+  {color:"#afbbff", pan:-0.15, tone:0.12},
+  {color:"#f7cd80", pan:0.45, tone:0.20}
+];
+const END = 78 * 16;
+const SECONDS = 60 / (112 * 4);
+const THEME_ENTRIES = [
+  {voice:1, start:0},
+  {voice:0, start:64},
+  {voice:3, start:128},
+  {voice:2, start:192},
+  {voice:1, start:352},
+  {voice:3, start:496},
+  {voice:2, start:624},
+  {voice:0, start:768},
+  {voice:3, start:880},
+  {voice:2, start:1168}
+];
+for (const entry of THEME_ENTRIES) {
+  const notes = VOICE_NOTES[entry.voice].filter(note=>note[0]>=entry.start && note[0]<=entry.start+64);
+  const landing=notes[notes.length-1];
+  entry.notes=notes;
+  entry.end=landing[0]+landing[1];
+}
+const IMITATION_DELAY=8;
+const IMITATION_TICKS=48;
+const IMITATION_PASSAGES=[
+  {bar:17,leader:2,follower:0},
+  {bar:36,leader:3,follower:1},
+  {bar:67,leader:2,follower:3}
+].map(passage=>({...passage,start:(passage.bar-1)*16}));
+
+const events = VOICE_NOTES.flatMap((notes, voice) => notes.map(([start, length, pitch]) =>
+  ({start, end:start+length, pitch, voice}))).sort((a,b) => a.start-b.start);
+
+const $ = id => document.getElementById(id);
+const playButton = $("play");
+const notice = $("notice");
+const nativeAudio = $("native-audio");
+let position = 0;
+let playing = false;
+let starting = false;
+let audio, voiceBuses, waves, session;
+let nativePlayback = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
+  || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+let playRequest = 0;
+let nextEvent, anchorClock, anchorPosition, scheduler, frame;
+const clamp = (value, min, max) => Math.min(max, Math.max(min,value));
+
+async function prepareAudio() {
+  if (!audio || audio.state === "closed") {
+    const AudioEngine = window.AudioContext || window.webkitAudioContext;
+    audio = new AudioEngine();
+    const output = audio.createGain();
+    output.gain.value = 0.68;
+    output.connect(audio.destination);
+    waves = VOICES.map(({tone}) => audio.createPeriodicWave(
+      new Float32Array([0,1,tone,0.17,0.075,0.036]), new Float32Array(6)
+    ));
+    voiceBuses = VOICES.map(voice => {
+      const gain = audio.createGain();
+      if (audio.createStereoPanner) {
+        const panner = audio.createStereoPanner();
+        panner.pan.value = voice.pan;
+        gain.connect(panner);
+        panner.connect(output);
+      } else gain.connect(output);
+      return gain;
+    });
+  }
+  if (audio.state !== "running") await withPlaybackDeadline(audio.resume(), 1400);
+  if (audio.state !== "running") throw Error("Web Audio did not enter the running state");
+}
+function withPlaybackDeadline(work,ms) {
+  let timer;
+  const timeout = new Promise((_,reject) => {
+    timer = setTimeout(() => reject(Error("Audio startup timed out")),ms);
+  });
+  return Promise.race([work,timeout]).finally(() => clearTimeout(timer));
+}
+function startNativeAudio() {
+  const track="./audio/mix-15";
+  const hls=nativeAudio.canPlayType("application/vnd.apple.mpegurl");
+  const src=hls ? track+"/index.m3u8" : track+".mp3";
+  if (nativeAudio.getAttribute("src") !== src || nativeAudio.error) nativeAudio.src=src;
+  nativeAudio.currentTime=position*SECONDS;
+  return nativeAudio.play();
+}
+function createSession() {
+  const buses = voiceBuses.map(voiceBus => {
+    const gain = audio.createGain();
+    gain.connect(voiceBus);
+    return gain;
+  });
+  return {buses, nodes:new Set()};
+}
+function silenceSession() {
+  if (!session) return;
+  const stopped = session;
+  const now = audio.currentTime;
+  for (const bus of stopped.buses) {
+    bus.gain.setValueAtTime(1,now);
+    bus.gain.linearRampToValueAtTime(0,now+0.015);
+  }
+  for (const oscillator of stopped.nodes) oscillator.stop(now+0.02);
+  setTimeout(() => stopped.buses.forEach(bus => bus.disconnect()),90);
+  session = null;
+}
+function synthesize(note, from, to) {
+  const now = audio.currentTime;
+  const start = Math.max(now,anchorClock+(from-anchorPosition)*SECONDS);
+  const finish = start+(to-from)*SECONDS;
+  const envelope = audio.createGain();
+  const level = note.voice === 3 ? 0.17 : 0.135;
+  const attack = Math.min(0.035, (finish-start)*0.35);
+  const release = 0.085;
+  envelope.gain.setValueAtTime(0,start);
+  envelope.gain.linearRampToValueAtTime(level,start+attack);
+  envelope.gain.exponentialRampToValueAtTime(level*0.65,finish);
+  envelope.gain.exponentialRampToValueAtTime(0.0001,finish+release);
+  const noteSession = session;
+  envelope.connect(noteSession.buses[note.voice]);
+  const fundamental = 440 * 2 ** ((note.pitch-69)/12);
+  const oscillator = audio.createOscillator();
+  oscillator.setPeriodicWave(waves[note.voice]);
+  oscillator.frequency.value = fundamental;
+  oscillator.connect(envelope);
+  noteSession.nodes.add(oscillator);
+  oscillator.onended = () => {
+    noteSession.nodes.delete(oscillator);
+    oscillator.disconnect();
+    envelope.disconnect();
+  };
+  oscillator.start(start);
+  oscillator.stop(finish+release+0.01);
+}
+function livePosition() {
+  if (!playing) return position;
+  if (nativePlayback) return clamp(nativeAudio.currentTime/SECONDS,0,END);
+  return clamp(anchorPosition+(audio.currentTime-anchorClock)/SECONDS,anchorPosition,END);
+}
+function schedule() {
+  const nowTick = livePosition();
+  if (nowTick >= END) {
+    halt(END);
+    return;
+  }
+  const horizon = nowTick+0.22/SECONDS;
+  while (nextEvent < events.length && events[nextEvent].start < Math.min(horizon,END)) {
+    const note = events[nextEvent++];
+    if (note.end > nowTick) {
+      const from = note.start >= nowTick-0.32 ? Math.max(anchorPosition,note.start) : nowTick;
+      synthesize(note,from,Math.min(note.end,END));
+    }
+  }
+}
+function startWebAudio() {
+  anchorPosition = position;
+  anchorClock = audio.currentTime + 0.025;
+  session = createSession();
+  nextEvent = events.findIndex(note => note.start >= position);
+  if (nextEvent < 0) nextEvent = events.length;
+  for (const note of events) {
+    if (note.start >= position) break;
+    if (note.end > position) {
+      synthesize(note,position,Math.min(note.end,END));
+    }
+  }
+  playing = true;
+  schedule();
+  scheduler = setInterval(schedule,40);
+  animate();
+}
+function halt(at=livePosition()) {
+  position = at;
+  playing = false;
+  starting = false;
+  playRequest++;
+  playButton.removeAttribute("aria-busy");
+  if (nativePlayback) nativeAudio.pause();
+  clearInterval(scheduler);
+  cancelAnimationFrame(frame);
+  silenceSession();
+  render();
+}
+function animate() {
+  if (!playing) return;
+  position = livePosition();
+  if (position >= END) {
+    halt(position);
+    return;
+  }
+  render();
+  frame = requestAnimationFrame(animate);
+}
+async function requestPlay() {
+  if (starting || playing) return;
+  if (position >= END-0.001) position = 0;
+  const attempt = ++playRequest;
+  starting = true;
+  playButton.setAttribute("aria-busy","true");
+  notice.textContent = "";
+  delete playButton.dataset.audioError;
+  try {
+    if (!nativePlayback) {
+      try {
+        await prepareAudio();
+        if (attempt !== playRequest) return;
+        startWebAudio();
+        return;
+      } catch (error) {
+        if (attempt !== playRequest) return;
+        console.warn("Using native audio after Web Audio could not start",error);
+        clearInterval(scheduler);
+        cancelAnimationFrame(frame);
+        playing=false;
+        session=null;
+        if (audio && audio.state !== "closed") audio.close().catch(()=>{});
+        audio=null;
+        voiceBuses=null;
+        nativePlayback=true;
+      }
+    }
+    await withPlaybackDeadline(startNativeAudio(),8000);
+    if (attempt !== playRequest) return;
+    playing=true;
+    animate();
+  } catch (error) {
+    if (attempt !== playRequest) return;
+    nativeAudio.pause();
+    playButton.dataset.audioError="true";
+    notice.textContent="音频未能播放。请再点一次播放。";
+    render();
+    console.error(error);
+  } finally {
+    if (attempt === playRequest) {
+      starting = false;
+      playButton.removeAttribute("aria-busy");
+    }
+  }
+}
+function checkNativeEnd() {
+  if (nativePlayback && playing && (nativeAudio.ended || livePosition() >= END)) halt(END);
+}
+nativeAudio.addEventListener("timeupdate",checkNativeEnd);
+nativeAudio.addEventListener("ended",checkNativeEnd);
+nativeAudio.addEventListener("pause",() => {
+  if (nativePlayback && playing && nativeAudio.paused) halt();
+});
+function togglePlayback() {
+  if (playing || starting) halt();
+  else requestPlay();
+}
+playButton.addEventListener("click",togglePlayback);
+document.addEventListener("keydown",event => {
+  if (event.code !== "Space" || event.repeat || event.target === playButton) return;
+  event.preventDefault();
+  togglePlayback();
+});
+
+function fit(canvas) {
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width*ratio);
+  canvas.height = Math.round(height*ratio);
+  const context = canvas.getContext("2d");
+  context.scale(ratio,ratio);
+  return {context,width,height};
+}
+let orbitDrawing,inkDrawing;
+const orbitCanvas = $("orbit");
+const inkCanvas = $("orbit-ink");
+const TOP_ANGLE = -Math.PI / 2;
+const TURN = 2 * Math.PI;
+const THEME_TICKS = 64;
+const themeProfile = THEME_ENTRIES[0];
+
+const voiceRoutes = VOICES.map((_,voice) => {
+  const themes=THEME_ENTRIES.filter(entry=>entry.voice===voice).map(entry=>({
+    voice,start:entry.start,end:entry.end===END ? END : entry.start+THEME_TICKS,entry
+  }));
+  const imitations=IMITATION_PASSAGES.filter(passage=>passage.leader===voice || passage.follower===voice).map(passage=>{
+    const start=passage.start+(voice===passage.follower ? IMITATION_DELAY : 0);
+    const end=start+IMITATION_TICKS;
+    const notes=VOICE_NOTES[voice].filter(note=>note[0]>=start && note[0]<end);
+    return {voice,start,end,imitation:passage,notes};
+  });
+  const featured=[...themes,...imitations].sort((a,b)=>a.start-b.start);
+  return featured.flatMap((route,index)=>{
+    const next=featured[index+1];
+    const end=next?.start ?? END;
+    if (route.end===end) return [route];
+    const notes=VOICE_NOTES[voice].filter(([start,length])=>start+length>route.end && start<end);
+    return [route,{voice,start:route.end,end,next,notes}];
+  });
+});
+const imitationPairs=IMITATION_PASSAGES.map(passage=>
+  [passage.leader,passage.follower].map(voice=>voiceRoutes[voice].find(route=>route.imitation===passage))
+);
+const outsideRoutes=voiceRoutes.flat().filter(route=>!route.entry && !route.imitation);
+const durations = [...new Set(outsideRoutes.map(route => route.end-route.start))].sort((a,b) => a-b);
+for (const route of outsideRoutes) {
+  const duration = route.end-route.start;
+  const rank = durations.indexOf(duration) / Math.max(1,durations.length-1);
+  route.scale = 0.45 + 0.28 * duration/durations[durations.length-1] + 0.27 * rank;
+
+  const pitches=route.notes.map(note=>note[2]);
+  const low=Math.min(...pitches);
+  const spread=Math.max(8,Math.max(...pitches)-low);
+  const restWidth=1.45;
+  const strokes=[];
+  let cursor=route.start;
+  for (const [start,length,pitch] of route.notes) {
+    const from=Math.max(cursor,start);
+    const to=Math.min(route.end,start+length);
+    if (to<=from) continue;
+    if (cursor<from) strokes.push([cursor,from,restWidth]);
+    strokes.push([from,to,1.55+5.4*(pitch-low)/spread]);
+    cursor=to;
+  }
+  if (cursor<route.end) strokes.push([cursor,route.end,restWidth]);
+  route.strokes=strokes.map(([from,to,width])=>[routeProgress(route,from),routeProgress(route,to),width]);
+}
+
+function routeAt(routes, tick) {
+  if (tick >= END) return routes[routes.length-1];
+  return routes.find(route => tick >= route.start && tick < route.end);
+}
+function routeSpan(route) {
+  return route.entry ? THEME_TICKS : route.end-route.start;
+}
+function routeProgress(route,tick) {
+  return clamp((tick-route.start)/routeSpan(route),0,1);
+}
+const angleAt = progress => TOP_ANGLE + TURN * progress;
+function ringPoint(radius,progress) {
+  if (progress===0 || progress===1) return [0,0];
+  const angle=angleAt(progress);
+  return [Math.cos(angle)*radius,radius+Math.sin(angle)*radius];
+}
+function traceRing(ctx,radius,progress,from=0) {
+  ctx.beginPath();
+  ctx.arc(0,radius,radius,angleAt(from),angleAt(progress));
+  ctx.stroke();
+}
+
+function ease(value) {
+  const phase=clamp(value,0,1);
+  return phase*phase*(3-2*phase);
+}
+
+function pitchBrush(notes,tick,scale) {
+  let index=notes.length-1;
+  while (index>0 && notes[index][0]>tick) index--;
+  const [start,length,pitch]=notes[index];
+  const previous=notes[Math.max(0,index-1)][2];
+  const change=ease((tick-start)/Math.min(0.9,length*0.46));
+  const interval=previous+(pitch-previous)*change-notes[0][2];
+  const normalized=(clamp(interval,-4,7)+4)/11;
+  return scale*(0.9+40*Math.pow(normalized,1.42));
+}
+function tracePitchBand(ctx,notes,start,span,radius,scale,from,to) {
+  const count=Math.max(1,Math.ceil((to-from)*span/0.30));
+  const points=Array.from({length:count+1},(_,i)=>{
+    const progress=from+(to-from)*(i/count);
+    const angle=angleAt(progress);
+    const half=pitchBrush(notes,start+span*progress,scale)*0.5;
+    return {x:Math.cos(angle),y:Math.sin(angle),half};
+  });
+  const first=points[0];
+  ctx.beginPath();
+  ctx.moveTo(first.x*(radius+first.half),radius+first.y*(radius+first.half));
+  for (let i=1;i<points.length;i++) {
+    const {x,y,half}=points[i];
+    ctx.lineTo(x*(radius+half),radius+y*(radius+half));
+  }
+  for (let i=points.length-1;i>=0;i--) {
+    const {x,y,half}=points[i];
+    ctx.lineTo(x*(radius-half),radius+y*(radius-half));
+  }
+  ctx.closePath();
+}
+function drawPitchGuide(ctx,pattern,span,radius,scale,opacity=1) {
+  ctx.fillStyle="#a5c1b6";
+  ctx.globalAlpha=0.15*opacity;
+  tracePitchBand(ctx,pattern.notes,pattern.start,span,radius,scale,0,1);
+  ctx.fill();
+  ctx.globalAlpha=1;
+}
+
+const TRAIL_TICKS=23;
+const HANDOFF_FADE_TICKS=10;
+const GUIDE_FADE_TICKS=5;
+function orbitRadius(route,small,largest) {
+  if (route.entry || route.imitation) return small;
+  return largest*route.scale;
+}
+function traceOuterTrail(ctx,route,radius,from,to) {
+  for (const [start,end,width] of route.strokes) {
+    if (end<=from) continue;
+    if (start>=to) break;
+    const begin=Math.max(from,start);
+    ctx.lineWidth=width;
+    if (!route.next) ctx.lineDashOffset=-begin*TURN*radius;
+    traceRing(ctx,radius,Math.min(end,to),begin);
+  }
+}
+function paintRouteNotes(ctx,route,radius,progress,tick,strength) {
+  const duration=route.end-route.start;
+  const recent=Math.max(route.start,tick-Math.min(TRAIL_TICKS,duration*0.26));
+  for (const note of route.notes) {
+    const start=note[0];
+    if (start<recent) continue;
+    if (start>tick) break;
+    const phase=routeProgress(route,start);
+    ctx.globalAlpha=strength*0.74*(1-clamp((tick-start)/TRAIL_TICKS,0,1));
+    ctx.beginPath();
+    const reach=Math.min(progress,routeProgress(route,start+Math.min(note[1],duration*0.012)));
+    if (reach<=phase) continue;
+    ctx.arc(0,radius,radius,angleAt(phase),angleAt(reach));
+    ctx.stroke();
+  }
+}
+function drawRouteTrail(ctx,route,tick,small,largest,brushScale,strength=1) {
+  const progress=routeProgress(route,tick);
+  if (!progress || strength<=0) return;
+  const radius=orbitRadius(route,small,largest);
+  const recentStart=routeProgress(route,tick-TRAIL_TICKS);
+  const color=VOICES[route.voice].color;
+  const notes=route.entry?.notes;
+  const span=routeSpan(route);
+  ctx.strokeStyle=color;
+  ctx.fillStyle=color;
+  const dashed=!notes && !route.next;
+  if (dashed) ctx.setLineDash([3,5]);
+  function paint(from,to,alpha) {
+    ctx.globalAlpha=alpha*strength;
+    if (notes) {
+      tracePitchBand(ctx,notes,route.start,span,radius,brushScale,from,to);
+      ctx.fill();
+    } else {
+      traceOuterTrail(ctx,route,radius,from,to);
+    }
+  }
+  ctx.lineCap=dashed ? "round" : "butt";
+  paint(0,progress,0.24);
+  ctx.lineCap="butt";
+  const steps=Math.max(1,Math.ceil(Math.min(TRAIL_TICKS,tick-route.start)/1.45));
+  for (let i=0;i<steps;i++) {
+    const from=recentStart+(progress-recentStart)*(i/steps);
+    const to=recentStart+(progress-recentStart)*((i+1)/steps);
+    if (to<=from) continue;
+    const age=tick-(route.start+(from+to)/2*span);
+    paint(from,to,0.78*Math.pow(1-clamp(age/TRAIL_TICKS,0,1),1.35));
+  }
+  ctx.setLineDash([]);
+  ctx.lineDashOffset=0;
+  ctx.lineCap="round";
+  if (!notes) {
+    ctx.lineWidth=3.4;
+    paintRouteNotes(ctx,route,radius,progress,tick,strength);
+  }
+}
+
+function imitationAt(tick) {
+  for (const routes of imitationPairs) {
+    const [leader,follower]=routes;
+    const start=leader.start;
+    const end=follower.end+HANDOFF_FADE_TICKS;
+    if (tick<start || tick>=end) continue;
+    const opacity=ease((tick-start)/GUIDE_FADE_TICKS)
+      *(1-ease((tick-follower.end)/HANDOFF_FADE_TICKS));
+    return {pattern:leader,routes,opacity};
+  }
+  return null;
+}
+function drawImitationTrails(ctx,imitation,tick,radius,brushScale) {
+  if (!imitation.opacity) return;
+  ctx.save();
+  ctx.globalCompositeOperation="screen";
+  ctx.globalAlpha=0.62*imitation.opacity;
+  for (const route of imitation.routes) {
+    const progress=routeProgress(route,tick);
+    if (!progress) continue;
+    ctx.fillStyle=VOICES[route.voice].color;
+    tracePitchBand(ctx,route.notes,route.start,routeSpan(route),radius,brushScale,0,progress);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawVoiceCursor(ctx,route,radius,tick) {
+  const progress=routeProgress(route,tick);
+  const current=VOICE_NOTES[route.voice].find(([start,length])=>start<=tick && start+length>tick);
+  const [x,y]=ringPoint(radius,progress);
+  const pulse=current && playing ? 2.8*(1-clamp((tick-current[0])/3,0,1)) : 0;
+  const color=VOICES[route.voice].color;
+  const spread=17+pulse;
+  const halo=ctx.createRadialGradient(x,y,0,x,y,spread);
+  halo.addColorStop(0,color+"75");
+  halo.addColorStop(0.35,color+"42");
+  halo.addColorStop(0.72,color+"15");
+  halo.addColorStop(1,color+"00");
+  ctx.globalAlpha=1;
+  ctx.fillStyle=halo;
+  ctx.fillRect(x-spread,y-spread,spread*2,spread*2);
+
+  const size=6.2+pulse;
+  const tip=ctx.createRadialGradient(x,y,0,x,y,size);
+  if (current || tick === END) {
+    tip.addColorStop(0,"#f8fff6");
+    tip.addColorStop(0.54,color);
+    tip.addColorStop(0.81,color+"dc");
+  } else {
+    tip.addColorStop(0,color+"00");
+    tip.addColorStop(0.42,color+"00");
+    tip.addColorStop(0.7,color+"b0");
+  }
+  tip.addColorStop(1,color+"00");
+  ctx.fillStyle=tip;
+  ctx.fillRect(x-size,y-size,size*2,size*2);
+}
+const firstOuterStart=Math.min(...outsideRoutes.map(route=>route.start));
+const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
+function cameraAt(tick,w,h,firstOuter,snap) {
+  const diameter=Math.min(w,h);
+  const padding=clamp(diameter*0.048,20,48);
+  const frame=diameter/2-padding;
+  if (frame<=0) return null;
+  const easing=snap ? Number(tick>=firstOuter) : ease((tick-firstOuter)/20);
+  const small=frame*(0.81+(0.35-0.81)*easing);
+  const anchor=h/2-frame*(0.81+(1-0.81)*easing);
+  return {small,largest:small/0.35,anchor};
+}
+function drawOrbit() {
+  if (!orbitDrawing || !inkDrawing) return;
+  const {context:guide,width:w,height:h}=orbitDrawing;
+  const {context:ctx}=inkDrawing;
+  if (!w || !h) return;
+  guide.clearRect(0,0,w,h);
+  ctx.clearRect(0,0,w,h);
+  const visible=voiceRoutes.map(routes=>routeAt(routes,position)).filter(Boolean).sort((a,b)=>a.start-b.start);
+  const camera=cameraAt(position,w,h,firstOuterStart,reducedMotion.matches);
+  if (!camera) return;
+  const {small,largest,anchor}=camera;
+  playButton.style.setProperty("--play-y",(anchor+small)+"px");
+  playButton.style.setProperty("--play-size",(small*2)+"px");
+  const brushScale=clamp(small/130,0.64,1.8);
+  const imitation=imitationAt(position);
+  const imitationOpacity=imitation?.opacity ?? 0;
+  const themeOpacity=1-imitationOpacity;
+  guide.save();
+  guide.translate(w/2,anchor);
+  guide.lineCap="round";
+  guide.lineJoin="round";
+  // Add the complementary opacities where both outlines share the same path.
+  guide.globalCompositeOperation="lighter";
+  if (themeOpacity>0) drawPitchGuide(guide,themeProfile,THEME_TICKS,small,brushScale,themeOpacity);
+  if (imitationOpacity>0) drawPitchGuide(guide,imitation.pattern,IMITATION_TICKS,small,brushScale,imitationOpacity);
+  guide.restore();
+
+  ctx.save();
+  ctx.translate(w/2,anchor);
+  ctx.lineCap="round";
+  ctx.lineJoin="round";
+  for (const route of visible) {
+    const age=position-route.start;
+    if (age>=HANDOFF_FADE_TICKS) continue;
+    const previous=voiceRoutes[route.voice].find(candidate=>candidate.end===route.start);
+    if (previous && !previous.imitation) {
+      const strength=(1-ease(age/HANDOFF_FADE_TICKS))*(previous.entry ? themeOpacity : 1);
+      drawRouteTrail(ctx,previous,previous.end,small,largest,brushScale,strength);
+    }
+  }
+  for (const route of visible) {
+    if (!route.imitation) drawRouteTrail(ctx,route,position,small,largest,brushScale,route.entry ? themeOpacity : 1);
+  }
+  if (imitationOpacity>0) drawImitationTrails(ctx,imitation,position,small,brushScale);
+  ctx.globalAlpha=1;
+  const joining=visible.some(route=>position-route.start<4 || route.entry && routeProgress(route,position)===1);
+  if (joining) {
+    const glow=ctx.createRadialGradient(0,0,0,0,0,24);
+    glow.addColorStop(0,"#dfedab54");
+    glow.addColorStop(1,"#dfedab00");
+    ctx.fillStyle=glow;
+    ctx.fillRect(-24,-24,48,48);
+  }
+  ctx.strokeStyle="#dfedabac";
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.moveTo(0,-5);
+  ctx.lineTo(5,0);
+  ctx.lineTo(0,5);
+  ctx.lineTo(-5,0);
+  ctx.closePath();
+  ctx.stroke();
+  if (position === END) ctx.globalCompositeOperation="screen";
+  for (const route of visible) {
+    drawVoiceCursor(ctx,route,orbitRadius(route,small,largest),position);
+  }
+  ctx.restore();
+}
+
+function render() {
+  const label = playing ? "暂停" : position >= END ? "重播" : position > 0 ? "继续播放" : "播放";
+  if (playButton.getAttribute("aria-label") !== label) {
+    playButton.setAttribute("aria-label",label);
+    playButton.dataset.playing=String(playing);
+  }
+  drawOrbit();
+}
+
+const resize = new ResizeObserver(() => {
+  orbitDrawing = fit(orbitCanvas);
+  inkDrawing = fit(inkCanvas);
+  render();
+});
+resize.observe(orbitCanvas);
+</script>
+</body>
+</html>
